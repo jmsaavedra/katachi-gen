@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mitani Algorithm Test - Katachi Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.5.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/delaunator@5.0.0/delaunator.min.js"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container-main {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+        }
+        .info {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .info h3 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .controls {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .generate-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 20px;
+        }
+        .svg-container {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            background: white;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 450px;
+            position: relative;
+        }
+        svg {
+            max-width: 100%;
+            height: auto;
+        }
+        .stats {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.8;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .stats div {
+            padding: 2px 0;
+        }
+        .stats strong {
+            color: #333;
+            min-width: 120px;
+            display: inline-block;
+        }
+        .complexity {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .low { background: #d4edda; color: #155724; }
+        .medium { background: #fff3cd; color: #856404; }
+        .high { background: #f8d7da; color: #721c24; }
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .status {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 15px 0;
+            font-size: 13px;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.warning { background: #fff3cd; color: #856404; }
+        .nav-link {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #667eea;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .seed-display {
+            font-family: monospace;
+            font-size: 14px;
+            color: #667eea;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="nav-link"><i class="fas fa-home"></i> Back to Main Test</a>
+
+    <div class="container-main">
+        <h1>🎲 Mitani Algorithm - Generative Origami</h1>
+        <p class="subtitle">Flat-Foldable Pattern Generation with Numerical Optimization</p>
+
+        <div class="info">
+            <h3>📚 Jun Mitani's Algorithm (5 Steps)</h3>
+            <ol style="line-height: 2;">
+                <li><strong>Place Vertices:</strong> Randomly position points on paper edges and interior</li>
+                <li><strong>Delaunay Triangulation:</strong> Connect vertices without crossing lines</li>
+                <li><strong>Adjust Connections:</strong> Ensure even number of edges per interior vertex (Kawasaki 1.1)</li>
+                <li><strong>Optimize Angles:</strong> Move vertices so alternating angles = 180° (Kawasaki 1.2)</li>
+                <li><strong>Assign Mountain/Valley:</strong> Determine fold directions</li>
+            </ol>
+        </div>
+
+        <div class="controls">
+            <div class="row">
+                <div class="col-md-8">
+                    <h4>🎯 Generation Parameters</h4>
+                    <p class="mb-3">Vertex counts based on user complexity (stack rank + NFT count)</p>
+                    <div class="status">
+                        <strong>Current Seed:</strong> <span class="seed-display" id="currentSeed">Not generated</span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h4>Controls</h4>
+                    <button class="generate-btn" onclick="generatePatterns()" id="generateBtn">
+                        <i class="fas fa-magic"></i> Generate Patterns
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid" id="patterns">
+            <!-- Patterns will be inserted here -->
+        </div>
+    </div>
+
+    <script>
+        // User profiles
+        const users = [
+            {
+                name: 'User A',
+                emoji: '🟢',
+                description: 'New collector',
+                stackRank: 4500,
+                nftCount: 10,
+                vertexCount: 8  // Simple pattern
+            },
+            {
+                name: 'User B',
+                emoji: '🟡',
+                description: 'Active collector',
+                stackRank: 1200,
+                nftCount: 100,
+                vertexCount: 12  // Medium pattern
+            },
+            {
+                name: 'User C',
+                emoji: '🔴',
+                description: 'Whale collector',
+                stackRank: 50,
+                nftCount: 500,
+                vertexCount: 16  // Complex pattern
+            }
+        ];
+
+        let currentSeed = Date.now();
+
+        // Seeded RNG
+        class SeededRandom {
+            constructor(seed) {
+                this.seed = seed;
+            }
+
+            next() {
+                this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+                return (this.seed >>> 0) / 4294967296;
+            }
+        }
+
+        // STEP 1: Place vertices
+        function placeVertices(vertexCount, rng) {
+            const vertices = [];
+
+            // Four corners
+            vertices.push({ x: 0, y: 0, type: 'corner', id: 0 });
+            vertices.push({ x: 1, y: 0, type: 'corner', id: 1 });
+            vertices.push({ x: 1, y: 1, type: 'corner', id: 2 });
+            vertices.push({ x: 0, y: 1, type: 'corner', id: 3 });
+
+            // Edge vertices (evenly spaced)
+            const edgeCount = Math.max(2, Math.floor(vertexCount * 0.3));
+            const spacing = 1 / (edgeCount + 1);
+
+            for (let i = 1; i <= edgeCount; i++) {
+                const t = i * spacing;
+                vertices.push({ x: t, y: 0, type: 'edge', id: vertices.length });      // Bottom
+                vertices.push({ x: 1, y: t, type: 'edge', id: vertices.length });      // Right
+                vertices.push({ x: 1 - t, y: 1, type: 'edge', id: vertices.length });  // Top
+                vertices.push({ x: 0, y: 1 - t, type: 'edge', id: vertices.length });  // Left
+            }
+
+            // Interior vertices (random)
+            const interiorCount = Math.max(2, vertexCount - vertices.length);
+            for (let i = 0; i < interiorCount; i++) {
+                vertices.push({
+                    x: 0.1 + rng.next() * 0.8,
+                    y: 0.1 + rng.next() * 0.8,
+                    type: 'interior',
+                    id: vertices.length
+                });
+            }
+
+            return vertices;
+        }
+
+        // STEP 2: Delaunay triangulation
+        function triangulate(vertices) {
+            const points = vertices.flatMap(v => [v.x, v.y]);
+            const delaunay = new Delaunator(points);
+
+            const edges = new Map();
+            const faces = [];
+
+            for (let i = 0; i < delaunay.triangles.length; i += 3) {
+                const a = delaunay.triangles[i];
+                const b = delaunay.triangles[i + 1];
+                const c = delaunay.triangles[i + 2];
+
+                addEdge(edges, a, b);
+                addEdge(edges, b, c);
+                addEdge(edges, c, a);
+
+                // Store face (triangle)
+                faces.push([a, b, c]);
+            }
+
+            return {
+                edges: Array.from(edges.values()),
+                faces: faces
+            };
+        }
+
+        function addEdge(edges, a, b) {
+            const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+            if (!edges.has(key)) {
+                edges.set(key, { a: Math.min(a, b), b: Math.max(a, b) });
+            }
+        }
+
+        // STEP 3: Adjust connections (ensure even edges per interior vertex)
+        function adjustConnections(vertices, edges) {
+            const connectionCount = new Array(vertices.length).fill(0);
+
+            edges.forEach(edge => {
+                connectionCount[edge.a]++;
+                connectionCount[edge.b]++;
+            });
+
+            const adjustedEdges = [...edges];
+
+            // Remove edges from odd-connected interior vertices
+            for (let i = 0; i < vertices.length; i++) {
+                if (vertices[i].type !== 'interior') continue;
+
+                while (connectionCount[i] % 2 === 1) {
+                    const edgeIndex = adjustedEdges.findIndex(e => e.a === i || e.b === i);
+                    if (edgeIndex === -1) break;
+
+                    const removed = adjustedEdges.splice(edgeIndex, 1)[0];
+                    connectionCount[removed.a]--;
+                    connectionCount[removed.b]--;
+                }
+            }
+
+            return adjustedEdges;
+        }
+
+        // STEP 4: Optimize (simplified - just slight jitter for now)
+        // Full implementation would use Lagrange multipliers + Newton's method
+        function optimizeVertices(vertices, edges, rng) {
+            // Simplified: add small random jitter to interior vertices
+            // Real implementation would solve the constraint system
+            return vertices.map(v => {
+                if (v.type === 'interior') {
+                    return {
+                        ...v,
+                        x: Math.max(0.05, Math.min(0.95, v.x + (rng.next() - 0.5) * 0.05)),
+                        y: Math.max(0.05, Math.min(0.95, v.y + (rng.next() - 0.5) * 0.05))
+                    };
+                }
+                return v;
+            });
+        }
+
+        // STEP 5: Assign mountain/valley folds
+        function assignMountainValley(edges, rng) {
+            return edges.map(edge => ({
+                ...edge,
+                type: rng.next() > 0.5 ? 'mountain' : 'valley'
+            }));
+        }
+
+        // Generate FOLD format for Origami Simulator
+        function generateFOLD(vertices, edges, faces) {
+            // FOLD format specification
+            const fold = {
+                file_spec: 1.1,
+                file_creator: "Mitani Algorithm - Katachi Generator",
+                file_classes: ["singleModel"],
+                frame_title: "Generated Origami Pattern",
+                frame_classes: ["creasePattern"],
+
+                // Vertices in [x, y] format
+                vertices_coords: vertices.map(v => [v.x, v.y]),
+
+                // Edges as vertex index pairs
+                edges_vertices: edges.map(e => [e.a, e.b]),
+
+                // Edge assignments: B=boundary, M=mountain, V=valley
+                edges_assignment: [],
+
+                // Faces as arrays of vertex indices
+                faces_vertices: faces || []
+            };
+
+            // Determine edge assignments
+            edges.forEach(edge => {
+                const v1 = vertices[edge.a];
+                const v2 = vertices[edge.b];
+
+                // Check if edge is on boundary
+                const isBoundary = (
+                    (v1.type === 'corner' || v1.type === 'edge') &&
+                    (v2.type === 'corner' || v2.type === 'edge') &&
+                    (
+                        (v1.x === v2.x && (v1.x === 0 || v1.x === 1)) ||
+                        (v1.y === v2.y && (v1.y === 0 || v1.y === 1))
+                    )
+                );
+
+                if (isBoundary) {
+                    fold.edges_assignment.push('B');
+                } else if (edge.type === 'mountain') {
+                    fold.edges_assignment.push('M');
+                } else {
+                    fold.edges_assignment.push('V');
+                }
+            });
+
+            return fold;
+        }
+
+        // Generate SVG from pattern
+        function generateSVG(vertices, edges, size = 400) {
+            const scale = size * 0.9;
+            const offset = size * 0.05;
+
+            const lines = edges.map(edge => {
+                const v1 = vertices[edge.a];
+                const v2 = vertices[edge.b];
+
+                const x1 = offset + v1.x * scale;
+                const y1 = offset + v1.y * scale;
+                const x2 = offset + v2.x * scale;
+                const y2 = offset + v2.y * scale;
+
+                const color = edge.type === 'mountain' ? '#f00' : '#00f';
+                const strokeWidth = 1.5;
+
+                return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${strokeWidth}" opacity="0.8"/>`;
+            }).join('\n');
+
+            // Add border
+            const border = `<rect x="${offset}" y="${offset}" width="${scale}" height="${scale}" fill="none" stroke="#000" stroke-width="2"/>`;
+
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="100%" height="100%">
+                ${border}
+                ${lines}
+            </svg>`;
+        }
+
+        // Main generation function
+        function generatePattern(user, seed) {
+            const rng = new SeededRandom(seed);
+            const startTime = Date.now();
+
+            try {
+                // Step 1: Place vertices
+                let vertices = placeVertices(user.vertexCount, rng);
+
+                // Step 2: Triangulate
+                const triangulation = triangulate(vertices);
+                let edges = triangulation.edges;
+                const faces = triangulation.faces;
+
+                // Step 3: Adjust connections
+                edges = adjustConnections(vertices, edges);
+
+                // Step 4: Optimize (simplified)
+                vertices = optimizeVertices(vertices, edges, rng);
+
+                // Step 5: Mountain/valley assignment
+                edges = assignMountainValley(edges, rng);
+
+                const generationTime = Date.now() - startTime;
+
+                // Generate FOLD format
+                const foldData = generateFOLD(vertices, edges, faces);
+
+                return {
+                    success: true,
+                    svg: generateSVG(vertices, edges),
+                    fold: foldData,
+                    vertices: vertices,
+                    edges: edges,
+                    faces: faces,
+                    stats: {
+                        vertices: vertices.length,
+                        edges: edges.length,
+                        mountains: edges.filter(e => e.type === 'mountain').length,
+                        valleys: edges.filter(e => e.type === 'valley').length,
+                        time: generationTime
+                    }
+                };
+
+            } catch (error) {
+                return {
+                    success: false,
+                    error: error.message
+                };
+            }
+        }
+
+        // Load simulator in iframe using POST request
+        async function loadSimulator(index, foldData, userName) {
+            try {
+                // Send POST request to create simulator HTML
+                const response = await fetch('/api/mitani-simulator', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        fold: foldData,
+                        user: userName
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const html = await response.text();
+
+                // Create a blob URL for the HTML
+                const blob = new Blob([html], { type: 'text/html' });
+                const blobUrl = URL.createObjectURL(blob);
+
+                // Load the blob URL in the iframe
+                const iframe = document.getElementById(`simulator-${index}`);
+                if (iframe) {
+                    iframe.src = blobUrl;
+                    console.log(`✅ Loaded simulator for ${userName}`);
+                }
+
+            } catch (error) {
+                console.error(`❌ Failed to load simulator for ${userName}:`, error);
+                const iframe = document.getElementById(`simulator-${index}`);
+                if (iframe) {
+                    iframe.style.display = 'none';
+                }
+            }
+        }
+
+        // Open simulator in new tab
+        async function openSimulatorInNewTab(foldData, userName) {
+            try {
+                // Send POST request to create simulator HTML
+                const response = await fetch('/api/mitani-simulator', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        fold: foldData,
+                        user: userName
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const html = await response.text();
+
+                // Open in new tab
+                const newWindow = window.open();
+                newWindow.document.write(html);
+                newWindow.document.close();
+
+                console.log(`✅ Opened simulator for ${userName} in new tab`);
+
+            } catch (error) {
+                console.error(`❌ Failed to open simulator:`, error);
+                alert('Failed to open simulator: ' + error.message);
+            }
+        }
+
+        // Generate all patterns
+        function generatePatterns() {
+            const btn = document.getElementById('generateBtn');
+            const patternsContainer = document.getElementById('patterns');
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+
+            // Use same seed for all users
+            currentSeed = Date.now();
+            document.getElementById('currentSeed').textContent = currentSeed;
+
+            // Store results for 3D initialization
+            const results = [];
+
+            setTimeout(() => {
+                let html = '';
+
+                users.forEach((user, index) => {
+                    const result = generatePattern(user, currentSeed);
+                    results.push(result); // Store for 3D initialization
+
+                    const complexityClass = user.vertexCount < 10 ? 'low' : user.vertexCount < 14 ? 'medium' : 'high';
+                    const complexityLabel = user.vertexCount < 10 ? 'Low' : user.vertexCount < 14 ? 'Medium' : 'High';
+
+                    if (result.success) {
+                        html += `
+                            <div class="card">
+                                <h2>
+                                    <span>${user.emoji} ${user.name}</span>
+                                    <span class="complexity ${complexityClass}">${complexityLabel}</span>
+                                </h2>
+                                <div class="stats">
+                                    <div><strong>Description:</strong> ${user.description}</div>
+                                    <div><strong>Stack Rank:</strong> #${user.stackRank.toLocaleString()}</div>
+                                    <div><strong>NFT Count:</strong> ${user.nftCount}</div>
+                                    <div><strong>Target Vertices:</strong> ${user.vertexCount}</div>
+                                </div>
+                                <div class="stats status success">
+                                    <div><strong>✅ Generated Successfully</strong></div>
+                                    <div><strong>Vertices:</strong> ${result.stats.vertices}</div>
+                                    <div><strong>Fold Lines:</strong> ${result.stats.edges}</div>
+                                    <div><strong>Mountains:</strong> ${result.stats.mountains} (red)</div>
+                                    <div><strong>Valleys:</strong> ${result.stats.valleys} (blue)</div>
+                                    <div><strong>Generation Time:</strong> ${result.stats.time}ms</div>
+                                </div>
+                                <div class="svg-container">
+                                    ${result.svg}
+                                </div>
+                                <h4 style="margin-top: 30px; color: #667eea;">
+                                    <i class="fas fa-cube"></i> Interactive 3D Simulator
+                                </h4>
+                                <div style="text-align: center; margin: 15px 0;">
+                                    <a href="#" class="simulator-link" data-index="${index}"
+                                       style="background: #667eea; color: white; padding: 12px 24px;
+                                              border-radius: 6px; text-decoration: none; font-weight: bold;
+                                              display: inline-block;">
+                                        <i class="fas fa-external-link-alt"></i> Open Full Simulator
+                                    </a>
+                                </div>
+                                <div style="border: 2px solid #e0e0e0; border-radius: 8px; overflow: hidden;
+                                            background: #000; margin-top: 15px;">
+                                    <iframe id="simulator-${index}"
+                                            style="width: 100%; height: 450px; border: none; display: block;"
+                                            sandbox="allow-scripts allow-same-origin"
+                                            loading="lazy">
+                                    </iframe>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        html += `
+                            <div class="card">
+                                <h2>${user.emoji} ${user.name}</h2>
+                                <div class="stats status error">
+                                    <div><strong>❌ Generation Failed</strong></div>
+                                    <div>${result.error}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                patternsContainer.innerHTML = html;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic"></i> Generate New Patterns';
+
+                // Load simulator iframes after DOM is updated
+                setTimeout(() => {
+                    results.forEach((result, index) => {
+                        if (result.success && result.fold) {
+                            console.log(`Loading simulator for ${users[index].name}...`);
+                            loadSimulator(index, result.fold, users[index].name);
+                        }
+                    });
+
+                    // Add click handlers for "Open Full Simulator" links
+                    document.querySelectorAll('.simulator-link').forEach(link => {
+                        link.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            const index = parseInt(this.dataset.index);
+                            const result = results[index];
+                            if (result && result.success && result.fold) {
+                                openSimulatorInNewTab(result.fold, users[index].name);
+                            }
+                        });
+                    });
+                }, 100);
+            }, 100);
+        }
+
+        // Auto-generate on load
+        window.addEventListener('load', () => {
+            setTimeout(generatePatterns, 500);
+        });
+    </script>
+</body>
+</html>

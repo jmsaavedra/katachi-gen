@@ -11,6 +11,8 @@ const { port, TESTING_MODE } = require('./config');
 const { handleMetadataUpload } = require('./handlers/metadata');
 const { handlePatternGeneration } = require('./handlers/pattern');
 const { handleTestTemplate, handleTestAPI } = require('./handlers/testTemplate');
+const { handleParametricCrane } = require('./handlers/parametric');
+const { handleMitaniSimulator } = require('./handlers/mitani-simulator');
 
 // Import utilities
 const { loadArweaveWallet, getWalletAddress, getWalletBalance } = require('./utils/wallet');
@@ -66,6 +68,9 @@ const server = http.createServer(async (req, res) => {
                 // Route POST requests based on URL path
                 if (urlPath === '/upload-metadata') {
                     await handleMetadataUpload(req, res, data);
+                } else if (urlPath.startsWith('/api/mitani-simulator')) {
+                    // Mitani interactive simulator HTML generation
+                    await handleMitaniSimulator(req, res, { data });
                 } else if ((urlPath === '/' || urlPath === '') && generationQueue) {
                     // NEW: Queue-based generation (default if queue available)
                     const jobId = uuidv4();
@@ -195,6 +200,16 @@ const server = http.createServer(async (req, res) => {
             await handleTestTemplate(req, res);
         } else if (urlPath === '/test-api') {
             await handleTestAPI(req, res);
+        }
+        // Parametric crane generation endpoint
+        else if (urlPath.startsWith('/api/parametric-crane')) {
+            const parsedUrl = url.parse(req.url, true);
+            await handleParametricCrane(req, res, parsedUrl.query);
+        }
+        // Mitani simulator HTML generation endpoint
+        else if (urlPath.startsWith('/api/mitani-simulator')) {
+            const parsedUrl = url.parse(req.url, true);
+            await handleMitaniSimulator(req, res, parsedUrl.query);
         }
         // Check if wallet info is requested
         else if (urlPath === '/wallet-info') {

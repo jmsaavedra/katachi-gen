@@ -1,6 +1,8 @@
 <!-- Origami Pattern Loading and NFT Processing -->
 <script>
+    console.log('🎬 ORIGAMI.EJS SCRIPT LOADED - DOMContentLoaded starting');
     document.addEventListener('DOMContentLoaded', function() {
+        console.log('🎬 DOMContentLoaded fired in origami.ejs');
         // NFT Display Mode - suppress alerts
         // console.log('🚫 NFT Display mode - suppressing alerts');
 
@@ -71,8 +73,9 @@
         setTimeout(function() {
             // Process nftData if available
             var dataToProcess = window.nftData;
+            console.log('🔍 CRITICAL DEBUG: dataToProcess type:', typeof dataToProcess, 'truthy?', !!dataToProcess);
             if (dataToProcess) {
-                // console.log('NFT Data detected:', dataToProcess);
+                console.log('NFT Data detected:', dataToProcess);
 
                 // Set NFT processing flag
                 if (typeof globals !== 'undefined') {
@@ -98,9 +101,56 @@
                 // console.log('- typeof origamiPatterns:', typeof origamiPatterns);
                 // console.log('- origamiPatterns:', window.origamiPatterns || origamiPatterns);
                 // console.log('- window.origamiPatterns exists:', 'origamiPatterns' in window);
-                
-                // First, randomly select and load an origami pattern
-                if (typeof origamiPatterns !== 'undefined' && origamiPatterns.length > 0) {
+
+                // DEBUG: Log what we have in dataToProcess
+                console.log('🔍 DEBUG: Checking dataToProcess:', {
+                    hasFold: !!dataToProcess.fold,
+                    foldType: typeof dataToProcess.fold,
+                    patternType: dataToProcess.patternType,
+                    keys: Object.keys(dataToProcess)
+                });
+
+                // Check if custom FOLD data is provided (for Mitani patterns, etc.)
+                if (dataToProcess.fold && typeof dataToProcess.fold === 'object') {
+                    console.log('🔧 Custom FOLD data detected - loading directly');
+                    console.log('📐 FOLD data:', {
+                        vertices: dataToProcess.fold.vertices_coords ? dataToProcess.fold.vertices_coords.length : 'N/A',
+                        edges: dataToProcess.fold.edges_vertices ? dataToProcess.fold.edges_vertices.length : 'N/A',
+                        faces: dataToProcess.fold.faces_vertices ? dataToProcess.fold.faces_vertices.length : 'N/A'
+                    });
+
+                    // Wait for globals to be available
+                    var waitForGlobalsAndLoadFold = function() {
+                        if (typeof globals !== 'undefined' && globals.pattern && typeof globals.pattern.setFoldData === 'function') {
+                            console.log('✅ Globals available, importing FOLD data...');
+
+                            try {
+                                // Set the FOLD data directly (same as file import)
+                                globals.pattern.setFoldData(dataToProcess.fold);
+                                console.log('✅ Custom FOLD data loaded successfully');
+
+                                // Proceed to NFT processing after a short delay to ensure pattern is loaded
+                                setTimeout(function() {
+                                    console.log('🔄 Proceeding to NFT processing after FOLD data load...');
+                                    processNFTData(dataToProcess);
+                                }, 500);
+                            } catch (importError) {
+                                console.error('❌ Error importing custom FOLD data:', importError);
+                                // Fall back to NFT processing anyway
+                                setTimeout(function() {
+                                    processNFTData(dataToProcess);
+                                }, 500);
+                            }
+                        } else {
+                            // console.log('⏳ Waiting for globals and pattern importer...');
+                            setTimeout(waitForGlobalsAndLoadFold, 100);
+                        }
+                    };
+
+                    waitForGlobalsAndLoadFold();
+
+                } else if (typeof origamiPatterns !== 'undefined' && origamiPatterns.length > 0) {
+                    // First, randomly select and load an origami pattern from the pre-defined list
                     // console.log('🔍 Checking origamiPatterns variable:', typeof origamiPatterns, origamiPatterns);
                     // console.log('📋 Available origami patterns:', origamiPatterns.length);
 

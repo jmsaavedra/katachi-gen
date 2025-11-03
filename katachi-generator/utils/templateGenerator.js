@@ -137,6 +137,9 @@ async function generateNFTTemplate(data) {
             generatedAt: new Date().toISOString(),
             templateVersion: '2.0-modular',
 
+            // Custom FOLD data (for Mitani patterns and other procedural generation)
+            fold: data.fold || null,
+
             // Additional metadata
             metadata: {
                 imageCount: enrichedImages.length,
