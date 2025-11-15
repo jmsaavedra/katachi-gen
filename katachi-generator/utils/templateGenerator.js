@@ -4,6 +4,7 @@ const path = require('path');
 const ejs = require('ejs');
 const { getTextureScale } = require('../config');
 const { selectPattern } = require('./patternSelector');
+const { generateMitaniPattern } = require('../algorithms/mitani');
 
 /**
  * Generate HTML template using the modular EJS system
@@ -46,6 +47,9 @@ async function generateModularTemplate(nftData) {
             // NFT-specific data - pass as JSON string for embedding in script tag
             nftData: JSON.stringify(nftData),
 
+            // Raw nftData object for server-side EJS template evaluation
+            nftDataObj: nftData,
+
             // CSS content
             jqueryUICSS: jqueryUICSS,
             mainCSS: mainCSS,
@@ -56,6 +60,10 @@ async function generateModularTemplate(nftData) {
 
             // Pattern selection for conditional template includes
             selectedPatternFile: nftData.selectedPattern ? nftData.selectedPattern.name : 'crane',
+
+            // Debug logging
+            _debug_selectedPattern: nftData.selectedPattern,
+            _debug_name: nftData.selectedPattern ? nftData.selectedPattern.name : 'MISSING',
 
             // File system access for templates
             fs: fs,
@@ -84,7 +92,9 @@ async function generateModularTemplate(nftData) {
         };
         
         console.log('🎨 Generating HTML using modular EJS template system...');
-        
+        console.log('🔍 DEBUG: selectedPatternFile =', templateData.selectedPatternFile);
+        console.log('🔍 DEBUG: nftData.selectedPattern =', nftData.selectedPattern);
+
         // Generate the HTML using EJS - use synchronous rendering
         const html = await ejs.renderFile(templatePath, templateData, {
             // EJS options
@@ -133,6 +143,49 @@ async function generateNFTTemplate(data) {
         console.log(`📐 Pre-selected pattern: ${selectedPattern.type} (index ${selectedPattern.index})`);
         console.log(`   Algorithm: IMPROVED (modulo) for perfect uniform distribution`);
 
+        // 1.5. Generate Mitani pattern if selected
+        let mitaniData = null;
+        if (selectedPattern.isGenerative || selectedPattern.type === 'Mitani') {
+            console.log('\n🧬 Mitani pattern detected, generating FOLD data...');
+
+            // Mock wallet data for testing (will be replaced with real Shape data)
+            const mockWalletData = {
+                stackRank: Math.floor(Math.random() * 5000) + 1,
+                nftCount: Math.floor(Math.random() * 200),
+                txCount: Math.floor(Math.random() * 500),
+                accountAgeDays: Math.floor(Math.random() * 365),
+                medals: Math.floor(Math.random() * 4)
+            };
+
+            console.log(`📊 Mock wallet metrics:`, mockWalletData);
+
+            try {
+                mitaniData = await generateMitaniPattern(
+                    walletAddress,
+                    mockWalletData,
+                    {
+                        maxRetries: 3,
+                        size: 1000
+                    }
+                );
+
+                if (mitaniData.success) {
+                    console.log(`✅ Mitani pattern generated successfully!`);
+                    console.log(`   Complexity: ${mitaniData.metadata.complexity}`);
+                    console.log(`   Vertices: ${mitaniData.metadata.vertexCount}`);
+                    console.log(`   Attempt: ${mitaniData.metadata.attempt}`);
+                } else {
+                    console.log(`❌ Mitani generation failed: ${mitaniData.error}`);
+                    // Throw error instead of falling back to Crane
+                    throw new Error(`Mitani pattern generation failed: ${mitaniData.error}`);
+                }
+            } catch (error) {
+                console.error(`❌ Mitani generation error:`, error);
+                // Re-throw to propagate error to front-end
+                throw new Error(`Mitani pattern generation failed: ${error.message}`);
+            }
+        }
+
         // 2. Enrich images with texture scale values based on contract address
         const enrichedImages = (data.images || []).map((image, index) => {
             const scale = getTextureScale(image.contractAddress);
@@ -164,6 +217,9 @@ async function generateNFTTemplate(data) {
                 name: selectedPattern.name,
                 maxFolding: selectedPattern.maxFolding
             },
+
+            // Mitani FOLD data (if generated)
+            mitani: mitaniData,
 
             // Additional metadata
             metadata: {
@@ -201,7 +257,17 @@ async function generateNFTTemplate(data) {
         }
         
         console.log('✅ NFT template generation complete');
-        return html;
+
+        // Return both HTML and metadata (including Mitani FOLD data for SVG visualization)
+        return {
+            html: html,
+            metadata: {
+                patternType: nftData.patternType,
+                selectedPattern: nftData.selectedPattern,
+                mitani: nftData.mitani, // Include Mitani FOLD data
+                imageStats: nftData.metadata
+            }
+        };
         
     } catch (error) {
         console.error('❌ NFT template generation failed:', error);
@@ -247,8 +313,9 @@ async function generateTestTemplate() {
         seed2: 'test-seed-' + Date.now(),
         images: images
     };
-    
-    return await generateNFTTemplate(testData);
+
+    const result = await generateNFTTemplate(testData);
+    return result.html; // Extract just HTML for backward compatibility
 }
 
 module.exports = {

@@ -1,0 +1,40 @@
+<script>
+// Mitani generative pattern - FOLD data injected from server-side generation
+const mitaniPattern = {
+    maxFolding: 100,
+    name: "mitani-generated",
+    patternType: "Mitani",
+    svgContent: "<!-- Mitani pattern uses FOLD data, not SVG -->",
+    isGenerative: true,
+    // FOLD data injected from server-side Mitani algorithm
+    fold: <%- JSON.stringify(nftDataObj.mitani?.fold || null) %>,
+    // Generation metadata
+    metadata: <%- JSON.stringify(nftDataObj.mitani?.metadata || {}) %>
+};
+
+// Log Mitani generation details
+if (mitaniPattern.metadata && Object.keys(mitaniPattern.metadata).length > 0) {
+    console.log('🧬 Mitani Pattern Loaded:');
+    console.log('   Complexity:', mitaniPattern.metadata.complexity);
+    console.log('   Vertices:', mitaniPattern.metadata.vertexCount);
+    console.log('   Attempt:', mitaniPattern.metadata.attempt);
+    console.log('   Estimated Success Rate:', mitaniPattern.metadata.estimatedSuccess + '%');
+    console.log('   Bonus Breakdown:', mitaniPattern.metadata.bonusBreakdown);
+}
+
+// Validate FOLD data
+if (mitaniPattern.fold) {
+    console.log('✅ FOLD data loaded:', {
+        vertices: mitaniPattern.fold.vertices_coords?.length,
+        edges: mitaniPattern.fold.edges_vertices?.length,
+        assignments: mitaniPattern.fold.edges_assignment?.length
+    });
+} else {
+    console.warn('⚠️ No FOLD data available for Mitani pattern');
+}
+
+origamiPatterns = [mitaniPattern];
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = mitaniPattern;
+}
+</script>

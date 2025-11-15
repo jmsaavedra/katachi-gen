@@ -48,6 +48,10 @@
     <!-- Simulation and Origami Libraries -->
     <%- include('partials/scripts/simulation.min.ejs') %>
 
+    <!-- SVG Pattern Definitions (MUST load before origami script) -->
+    <!-- Single pre-selected origami pattern (optimized for file size) -->
+    <%- include('partials/patterns/' + selectedPatternFile + '.min.ejs') %>
+
     <!-- Origami rendering logic -->
     <%- include('partials/scripts/origami.min.ejs') %>
 
@@ -56,9 +60,5 @@
 
     <!-- UI Controls (Print button, etc.) -->
     <%- include('partials/ui-controls.min.ejs') %>
-
-    <!-- SVG Pattern Definitions -->
-    <!-- Single pre-selected origami pattern (optimized for file size) -->
-    <%- include('partials/patterns/' + selectedPatternFile + '.min.ejs') %>
 </body>
 </html>

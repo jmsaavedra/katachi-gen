@@ -54,7 +54,8 @@ async function handleTestAPI(req, res) {
         };
         
         const startTime = Date.now();
-        const html = await generateNFTTemplate(testData);
+        const templateResult = await generateNFTTemplate(testData);
+        const html = templateResult.html;
         const processingTime = Date.now() - startTime;
         
         console.log(`✅ Test completed in ${processingTime}ms`);

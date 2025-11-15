@@ -47,7 +47,9 @@ async function generatePatternCore(data, options = {}) {
         console.log('🎨 Generating HTML using modular EJS template system...');
         const startTime = Date.now();
 
-        const htmlContent = await generateNFTTemplate(processedData);
+        const templateResult = await generateNFTTemplate(processedData);
+        const htmlContent = templateResult.html;
+        const templateMetadata = templateResult.metadata;
 
         const processingTime = Date.now() - startTime;
         console.log(`✅ Modular template generated in ${processingTime}ms`);
@@ -193,11 +195,20 @@ async function generatePatternCore(data, options = {}) {
             thumbnailUrl: thumbnailUrl,
             htmlUrl: htmlUrl, // For metadata/tokenURI (Arweave in production, hosted in testing)
             previewHtmlUrl: previewHtmlUrl, // For iframe preview (always hosted)
-            patternType: processedData.patternType,
-            imageStats: processedData.imageStats,
+            patternType: templateMetadata.patternType,
+            imageStats: templateMetadata.imageStats,
             processingTime: processingTime, // Template generation time
             templateVersion: '2.0-modular',
-            testingMode: TESTING_MODE
+            testingMode: TESTING_MODE,
+            // Include Mitani FOLD data if available (for crease pattern visualization)
+            mitaniData: (() => {
+                console.log('🔍 Debug: templateMetadata.mitani =', templateMetadata.mitani);
+                if (templateMetadata.mitani) {
+                    console.log('🔍 Debug: templateMetadata.mitani.fold =', templateMetadata.mitani.fold ? 'exists' : 'null');
+                    console.log('🔍 Debug: templateMetadata.mitani.success =', templateMetadata.mitani.success);
+                }
+                return templateMetadata.mitani && templateMetadata.mitani.fold ? templateMetadata.mitani.fold : null;
+            })()
         };
 
     } catch (uploadError) {

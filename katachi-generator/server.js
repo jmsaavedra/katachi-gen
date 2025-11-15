@@ -53,14 +53,16 @@ const server = http.createServer(async (req, res) => {
                 // Parse as JSON data
                 const data = JSON.parse(body);
 
-                // Log the entire POST request
+                // Log POST request metadata (body commented out to avoid binary data spam)
                 console.log('\n═══════════════════════════════════════════════════════════════════');
                 console.log('📨 INCOMING POST REQUEST');
                 console.log('═══════════════════════════════════════════════════════════════════');
                 console.log(`🔗 Endpoint: ${urlPath}`);
                 console.log(`📦 Request size: ${body.length} bytes (${(body.length / 1024).toFixed(2)} KB)`);
-                console.log('\n📄 Request Body:');
-                console.log(JSON.stringify(data, null, 2));
+                console.log(`🎨 Pattern Type: ${data.patternType || 'random'}`);
+                console.log(`👛 Wallet: ${data.walletAddress || 'N/A'}`);
+                // console.log('\n📄 Request Body:');  // Commented out - includes base64 image data
+                // console.log(JSON.stringify(data, null, 2));
                 console.log('═══════════════════════════════════════════════════════════════════\n');
 
                 // Route POST requests based on URL path

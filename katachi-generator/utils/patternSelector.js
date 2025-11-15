@@ -15,7 +15,8 @@ const PATTERNS = [
     { index: 1, type: 'Crane', name: 'crane', file: 'crane.ejs', maxFolding: 97 },
     { index: 2, type: 'Hypar', name: 'hypar', file: 'hypar.ejs', maxFolding: 80 },
     { index: 3, type: 'Pinwheel', name: 'pinwheel', file: 'pinwheel.ejs', maxFolding: 75 },
-    { index: 4, type: 'Flower', name: 'flower', file: 'flower.ejs', maxFolding: 70 }
+    { index: 4, type: 'Flower', name: 'flower', file: 'flower.ejs', maxFolding: 70 },
+    { index: 5, type: 'Mitani', name: 'mitani', file: 'mitani.ejs', maxFolding: 100, isGenerative: true }
 ];
 
 /**

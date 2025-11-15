@@ -63,6 +63,14 @@ const origamiPatterns = [
         patternType: 'Flower',  // matches template.html
         complexity: 'intermediate',
         description: 'Beautiful flower with layered petals'
+    },
+    {
+        name: 'Mitani Algorithm',
+        patternType: 'Mitani',  // NEW: Algorithmically generated
+        complexity: 'dynamic',
+        description: 'Unique pattern generated from your on-chain activity using Jun Mitani\'s computational origami algorithm',
+        isGenerative: true,
+        requiresWalletData: true
     }
 ];
 

@@ -137,7 +137,7 @@
             <div class="header-section">
                 <h1><i class="fas fa-origami"></i> Katachi Generator Test Interface</h1>
                 <p>Upload 5 JPG images, select an origami pattern, and generate your NFT HTML!</p>
-                <small>Using the new modularized EJS template system</small>
+                <small>Using the new modularized EJS template system • Now with Mitani Algorithm!</small>
             </div>
             
             <div class="container p-4">
@@ -157,7 +157,7 @@
                 <div class="row mt-4">
                     <div class="col-12">
                         <h3><i class="fas fa-shapes"></i> Step 2: Select Origami Pattern</h3>
-                        <p class="text-muted">Choose from 5 beautiful origami patterns</p>
+                        <p class="text-muted">Choose from 6 origami patterns (5 classic + 1 generative algorithm)</p>
                     </div>
                 </div>
                 
@@ -171,8 +171,8 @@
                         <h4><i class="fas fa-cogs"></i> Configuration</h4>
                         <div class="form-group">
                             <label for="walletAddress">Wallet Address</label>
-                            <input type="text" class="form-control" id="walletAddress" 
-                                   placeholder="0x..." value="test-wallet-address">
+                            <input type="text" class="form-control" id="walletAddress"
+                                   placeholder="0x..." value="0x56bdE1E5efC80B1E2B958f2D311f4176945Ae77f">
                         </div>
                         <div class="form-group">
                             <label for="seed">Random Seed (optional)</label>
@@ -238,35 +238,49 @@
         
         // Origami patterns configuration
         const origamiPatterns = [
-            { 
-                type: 'airplane', 
-                name: 'Paper Airplane', 
+            {
+                type: 'Airplane',
+                name: 'Paper Airplane',
                 description: 'Classic airplane design with clean fold lines',
-                icon: '✈️'
+                icon: '✈️',
+                complexity: 'beginner'
             },
-            { 
-                type: 'crane', 
-                name: 'Traditional Crane', 
+            {
+                type: 'Crane',
+                name: 'Traditional Crane',
                 description: 'Elegant Japanese crane with intricate folding',
-                icon: '🕊️'
+                icon: '🕊️',
+                complexity: 'intermediate'
             },
-            { 
-                type: 'hypar', 
-                name: 'Hyperbolic Paraboloid', 
+            {
+                type: 'Hypar',
+                name: 'Hyperbolic Paraboloid',
                 description: 'Mathematical geometric form with curved surfaces',
-                icon: '📐'
+                icon: '📐',
+                complexity: 'expert'
             },
-            { 
-                type: 'pinwheel', 
-                name: 'Pinwheel Base', 
+            {
+                type: 'Pinwheel',
+                name: 'Pinwheel Base',
                 description: 'Radial pattern with spinning motion effect',
-                icon: '🌟'
+                icon: '🌟',
+                complexity: 'intermediate'
             },
-            { 
-                type: 'flower', 
-                name: 'Origami Flower', 
+            {
+                type: 'Flower',
+                name: 'Origami Flower',
                 description: 'Beautiful flower with petal-like formations',
-                icon: '🌸'
+                icon: '🌸',
+                complexity: 'intermediate'
+            },
+            {
+                type: 'Mitani',
+                name: 'Mitani Algorithm',
+                description: 'Unique generative pattern based on your on-chain activity',
+                icon: '🧬',
+                complexity: 'dynamic',
+                isGenerative: true,
+                badge: 'NEW'
             }
         ];
         
@@ -300,17 +314,21 @@
         function initializePatternSelection() {
             const patternsHtml = origamiPatterns.map(pattern => `
                 <div class="col-md-4 col-sm-6 mb-3">
-                    <div class="pattern-card" onclick="selectPattern('${pattern.type}')">
-                        <div class="text-center">
+                    <div class="pattern-card ${pattern.isGenerative ? 'border-primary' : ''}" onclick="selectPattern('${pattern.type}')">
+                        <div class="text-center" style="position: relative;">
+                            ${pattern.badge ? `<span class="badge badge-success" style="position: absolute; top: -10px; right: -10px; z-index: 10;">${pattern.badge}</span>` : ''}
                             <div style="font-size: 3rem; margin-bottom: 1rem;">${pattern.icon}</div>
                             <h5>${pattern.name}</h5>
                             <p class="text-muted small">${pattern.description}</p>
-                            <div class="badge badge-secondary">Type: ${pattern.type}</div>
+                            <div>
+                                <span class="badge badge-${pattern.isGenerative ? 'primary' : 'secondary'}">${pattern.complexity}</span>
+                                ${pattern.isGenerative ? '<span class="badge badge-info ml-1">Generative</span>' : ''}
+                            </div>
                         </div>
                     </div>
                 </div>
             `).join('');
-            
+
             $('#patternSelection').html(patternsHtml);
         }
         
@@ -415,11 +433,11 @@
         
         async function loadTestImages() {
             const testImages = [
-                'small/ocote-tekno.gif',
-                'small/thankyoux-theprocess.png', 
-                'small/thankyouX.gif',
-                'small/xcopy-copesalada.gif',
-                'small/yatreda-1.png'
+                'small/img/ocote-tekno.jpg',
+                'small/img/thankyoux-theprocess.jpg',
+                'small/img/thankyouX.jpg',
+                'small/img/xcopy-copesalada.jpg',
+                'small/img/yatreda-1.jpg'
             ];
             
             console.log('Loading test images automatically...');
@@ -482,9 +500,9 @@
                 };
                 
                 updateProgress(20, 'Sending request to server...');
-                
-                // Send request to the pattern generation endpoint
-                const response = await fetch('/', {
+
+                // Send request to the DIRECT pattern generation endpoint (bypasses queue for testing)
+                const response = await fetch('/direct', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -495,9 +513,12 @@
                 updateProgress(50, 'Processing textures...');
 
                 const result = await response.json();
-                
+
                 updateProgress(80, 'Generating HTML template...');
-                
+
+                console.log('📦 Server response:', result);
+                console.log('🔍 Mitani data available:', !!result.mitaniData);
+
                 if (result.success) {
                     updateProgress(100, 'Generation complete!');
                     displayResults(result);
@@ -518,12 +539,101 @@
             $('#progressText').text(text);
         }
         
+        function generateCreasePatternSVG(foldData) {
+            if (!foldData || !foldData.vertices_coords || !foldData.edges_vertices) {
+                return null;
+            }
+
+            const vertices = foldData.vertices_coords;
+            const edges = foldData.edges_vertices;
+            const edgeAssignments = foldData.edges_assignment || [];
+
+            // Find bounding box
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            vertices.forEach(v => {
+                minX = Math.min(minX, v[0]);
+                minY = Math.min(minY, v[1]);
+                maxX = Math.max(maxX, v[0]);
+                maxY = Math.max(maxY, v[1]);
+            });
+
+            const width = maxX - minX;
+            const height = maxY - minY;
+            const svgWidth = 400;
+            const svgHeight = 400;
+            const padding = Math.max(svgWidth, svgHeight) * 0.1; // Padding in pixels
+            const scale = Math.min((svgWidth - 2 * padding) / width, (svgHeight - 2 * padding) / height);
+
+            // Generate SVG
+            let svg = `<svg width="${svgWidth}" height="${svgHeight}" xmlns="http://www.w3.org/2000/svg" style="background: white; border: 1px solid #ddd; border-radius: 8px;">`;
+
+            // Draw edges
+            edges.forEach((edge, i) => {
+                const v1 = vertices[edge[0]];
+                const v2 = vertices[edge[1]];
+                const x1 = (v1[0] - minX) * scale + padding;
+                const y1 = (v1[1] - minY) * scale + padding;
+                const x2 = (v2[0] - minX) * scale + padding;
+                const y2 = (v2[1] - minY) * scale + padding;
+
+                const assignment = edgeAssignments[i] || 'B';
+                let color, width, dasharray;
+
+                if (assignment === 'M') {
+                    color = '#ff0000'; // Red for mountain
+                    width = 2;
+                    dasharray = 'none';
+                } else if (assignment === 'V') {
+                    color = '#0000ff'; // Blue for valley
+                    width = 2;
+                    dasharray = '5,5';
+                } else if (assignment === 'B') {
+                    color = '#000000'; // Black for boundary
+                    width = 3;
+                    dasharray = 'none';
+                } else {
+                    color = '#cccccc'; // Gray for flat/unknown
+                    width = 1;
+                    dasharray = 'none';
+                }
+
+                svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dasharray}" />`;
+            });
+
+            // Draw vertices
+            vertices.forEach(v => {
+                const x = (v[0] - minX) * scale + padding;
+                const y = (v[1] - minY) * scale + padding;
+                svg += `<circle cx="${x}" cy="${y}" r="3" fill="#333" />`;
+            });
+
+            // Add legend
+            svg += `
+                <text x="10" y="20" font-size="12" fill="#000">Legend:</text>
+                <line x1="10" y1="30" x2="50" y2="30" stroke="#ff0000" stroke-width="2" />
+                <text x="55" y="35" font-size="10" fill="#000">Mountain</text>
+
+                <line x1="10" y1="45" x2="50" y2="45" stroke="#0000ff" stroke-width="2" stroke-dasharray="5,5" />
+                <text x="55" y="50" font-size="10" fill="#000">Valley</text>
+
+                <line x1="10" y1="60" x2="50" y2="60" stroke="#000000" stroke-width="3" />
+                <text x="55" y="65" font-size="10" fill="#000">Boundary</text>
+            `;
+
+            svg += '</svg>';
+            return svg;
+        }
+
         function displayResults(result) {
             $('#progressSection').hide();
             $('#resultSection').show();
-            
+
             // Get the local URL for the generated HTML
             const localUrl = result.previewHtmlUrl || result.htmlUrl;
+
+            // Check if this is a Mitani pattern with FOLD data
+            const mitaniData = result.mitaniData || (result.mitani && result.mitani.foldData);
+            const creaseSVG = mitaniData ? generateCreasePatternSVG(mitaniData) : null;
             
             const resultHtml = `
                 <div class="alert alert-success mb-4">
@@ -565,15 +675,25 @@
                         </div>
                     </div>
                 </div>
-                ${result.thumbnailUrl ? `
-                    <div class="row mt-3">
-                        <div class="col-12">
-                            <h5>Preview</h5>
-                            <img src="${result.thumbnailUrl}" alt="Generated NFT Preview" 
-                                 class="img-fluid border rounded" style="max-height: 300px;">
+                <div class="row mt-3">
+                    ${result.thumbnailUrl ? `
+                        <div class="${creaseSVG ? 'col-md-6' : 'col-12'}">
+                            <h5>3D Preview</h5>
+                            <img src="${result.thumbnailUrl}" alt="Generated NFT Preview"
+                                 class="img-fluid border rounded" style="max-height: 400px;">
                         </div>
-                    </div>
-                ` : ''}
+                    ` : ''}
+                    ${creaseSVG ? `
+                        <div class="${result.thumbnailUrl ? 'col-md-6' : 'col-12'}">
+                            <h5>Crease Pattern (2D)</h5>
+                            ${creaseSVG}
+                            <div class="mt-2 small text-muted">
+                                <strong>Vertices:</strong> ${mitaniData.vertices_coords.length} |
+                                <strong>Edges:</strong> ${mitaniData.edges_vertices.length}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
             `;
             
             $('#resultContent').html(resultHtml);

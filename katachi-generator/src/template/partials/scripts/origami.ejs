@@ -185,11 +185,74 @@
                     //     console.log('    - SVG preview:', selectedPattern.svgContent.substring(0, 150) + '...');
                     // }
 
-                    // Use the embedded SVG content instead of fetching from URL
-                    // console.log('📥 Using embedded SVG content for pattern:', selectedPattern.name);
-                    var svgContent = selectedPattern.svgContent;
+                    // Check if this is a FOLD-based pattern (like Mitani) or SVG-based
+                    if (selectedPattern.fold && typeof globals !== 'undefined' && globals.pattern && typeof globals.pattern.setFoldData === 'function') {
+                        // FOLD-based pattern (Mitani algorithm)
+                        console.log('📐 Loading FOLD data for pattern:', selectedPattern.name);
+                        console.log('  - Vertices:', selectedPattern.fold.vertices_coords ? selectedPattern.fold.vertices_coords.length : 'N/A');
+                        console.log('  - Edges:', selectedPattern.fold.edges_vertices ? selectedPattern.fold.edges_vertices.length : 'N/A');
 
-                    if (svgContent && svgContent.trim().length > 0) {
+                        try {
+                            // CRITICAL FIX: Pass returnCreaseParams=true to get crease parameters
+                            console.info('🔨 Loading FOLD data and generating crease parameters...');
+                            var allCreaseParams = globals.pattern.setFoldData(selectedPattern.fold, false, true);
+                            console.info('✅ FOLD data loaded with ' + (allCreaseParams ? allCreaseParams.length : 0) + ' crease params');
+
+                            // Verify data was stored by retrieving it
+                            var storedFoldData = globals.pattern.getFoldData();
+                            if (storedFoldData && storedFoldData.vertices_coords) {
+                                console.info('✅ FOLD data verified - ' + storedFoldData.vertices_coords.length + ' vertices');
+                            } else {
+                                console.warn('⚠️ getFoldData() returned no valid data');
+                            }
+
+                            // Set the maxFolding value for this pattern
+                            if (selectedPattern.maxFolding && globals.setMaxFolding) {
+                                globals.setMaxFolding(selectedPattern.maxFolding);
+                            }
+
+                            // Now trigger model construction with both parameters
+                            if (globals.model && typeof globals.model.buildModel === 'function') {
+                                try {
+                                    console.info('  Calling model.buildModel() with FOLD data AND crease params...');
+                                    globals.model.buildModel(storedFoldData, allCreaseParams);
+                                    console.info('✅ Model built successfully');
+
+                                    // CRITICAL: Show the origami after model builds for FOLD patterns
+                                    setTimeout(function() {
+                                        if (globals.model && typeof globals.model.showOrigami === 'function') {
+                                            console.info('👁️ Showing origami geometry...');
+                                            globals.model.showOrigami();
+                                        }
+
+                                        // Proceed with NFT processing
+                                        console.info('🔄 Proceeding to NFT processing...');
+                                        processNFTData(dataToProcess);
+                                    }, 500);
+                                } catch (buildError) {
+                                    console.error('❌ buildModel failed:', buildError.message);
+                                    console.error('  Stack:', buildError.stack);
+
+                                    setTimeout(function() {
+                                        processNFTData(dataToProcess);
+                                    }, 500);
+                                }
+                            } else {
+                                console.warn('⚠️ model.buildModel() not available');
+                                setTimeout(function() {
+                                    processNFTData(dataToProcess);
+                                }, 500);
+                            }
+                        } catch (error) {
+                            console.error('❌ Error loading FOLD data:', error);
+                            console.error('  Stack:', error.stack);
+                            setTimeout(function() {
+                                processNFTData(dataToProcess);
+                            }, 1000);
+                        }
+                    } else if (selectedPattern.svgContent && selectedPattern.svgContent.trim().length > 0) {
+                        // SVG-based pattern (traditional patterns)
+                        var svgContent = selectedPattern.svgContent;
                         // console.log('✅ Embedded SVG content loaded successfully, content length:', svgContent.length);
 
                         // Parse and load the SVG pattern
@@ -386,16 +449,23 @@
 
                                             // Apply textures immediately - model should be ready by now
                                             setTimeout(function() {
+                                                console.info('🔍 DEBUG: All textures loaded, applying to model...');
                                                 if (globals.assignRandomTextures) {
-                                                    // console.log('🔄 Triggering random texture assignment...');
+                                                    console.info('🔄 Triggering random texture assignment...');
                                                     globals.assignRandomTextures();
 
                                                     // Generate texture-mapped cells (equivalent to File → Generate Texture-Mapped Cells...)
                                                     setTimeout(function() {
+                                                        console.info('🔍 DEBUG: Attempting texture mapping - cellColorizer available:', !!globals.cellColorizer);
                                                         if (globals.cellColorizer && globals.cellColorizer.generateTextureMappedCellImage) {
-                                                            console.log('🎨 Generating texture-mapped cells automatically...');
-                                                            globals.cellColorizer.generateTextureMappedCellImage(true); // true for auto mode
-                                                            // console.log('✅ Texture-mapped cells generated - textures should now be visible');
+                                                            try {
+                                                                console.info('🎨 Generating texture-mapped cells automatically...');
+                                                                globals.cellColorizer.generateTextureMappedCellImage(true); // true for auto mode
+                                                                console.info('✅ Texture-mapped cells generated successfully');
+                                                            } catch (textureError) {
+                                                                console.warn('⚠️ Texture generation error (non-critical):', textureError.message);
+                                                                // Continue anyway - textures may still work
+                                                            }
 
                                                             // Force render updates after generating texture-mapped cells
                                                             setTimeout(function() {

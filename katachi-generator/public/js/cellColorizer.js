@@ -50,20 +50,30 @@ function initCellColorizer(globals) {
     
     // Get the bounding box of all vertices
     function getBoundingBox(vertices) {
-        let minX = Infinity, minZ = Infinity;
-        let maxX = -Infinity, maxZ = -Infinity;
-        
+        console.info("🔍 getBoundingBox called with", vertices.length, "vertices");
+        console.info("🔍 First vertex:", vertices[0]);
+        console.info("🔍 Vertex format check - length:", vertices[0].length, "coords:", vertices[0]);
+
+        let minX = Infinity, minY = Infinity;
+        let maxX = -Infinity, maxY = -Infinity;
+
         for (const vertex of vertices) {
             const x = vertex[0];
-            const z = vertex[2]; // Using z coordinate for 2D projection
-            
+            // For flat crease patterns, always use Y coordinate (vertex[1])
+            // This works for both 2D [x, y] and 3D [x, y, 0] formats
+            const y = vertex[1];
+
             minX = Math.min(minX, x);
             maxX = Math.max(maxX, x);
-            minZ = Math.min(minZ, z);
-            maxZ = Math.max(maxZ, z);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
         }
-        
-        return { minX, maxX, minZ, maxZ };
+
+        const result = { minX, maxX, minZ: minY, maxZ: maxY };
+        console.info("🔍 getBoundingBox result:", result);
+        console.info("🔍 Calculated dimensions: width=" + (maxX - minX) + ", height=" + (maxY - minY));
+
+        return result;
     }
     
     // Check if point is inside polygon using ray casting algorithm
@@ -187,7 +197,8 @@ function initCellColorizer(globals) {
             // Function to transform coordinates to canvas space
             function transformPoint(vertex) {
                 const x = (vertex[0] - bbox.minX) * scale + offsetX;
-                const y = (vertex[2] - bbox.minZ) * scale + offsetY; // 基本の座標変換のみ
+                // For flat crease patterns, always use Y coordinate (vertex[1])
+                const y = (vertex[1] - bbox.minZ) * scale + offsetY;
                 return [x, y];
             }
             
@@ -304,15 +315,17 @@ function initCellColorizer(globals) {
 
             // Get bounding box
             const bbox = getBoundingBox(vertices);
-            // console.log("📊 CellColorizer texture mapping bounding box:", bbox);
+            console.info("📊 CellColorizer texture mapping bounding box:", bbox);
 
             const width = bbox.maxX - bbox.minX;
             const height = bbox.maxZ - bbox.minZ;
 
-            // console.log("📊 CellColorizer texture mapping pattern dimensions:", width.toFixed(3), "x", height.toFixed(3));
-            // console.log("📊 CellColorizer vertices count:", vertices.length);
+            console.info("📊 CellColorizer texture mapping pattern dimensions:", width.toFixed(3), "x", height.toFixed(3));
+            console.info("📊 CellColorizer vertices count:", vertices.length);
+            console.info("📊 CellColorizer bbox validity check: width=" + width + ", height=" + height);
 
             if (width === 0 || height === 0) {
+                console.error("❌ Pattern has no dimensions! width=" + width + ", height=" + height);
                 globals.warn("Pattern has no dimensions.");
                 return;
             }
@@ -393,7 +406,8 @@ function initCellColorizer(globals) {
             // Function to transform coordinates to canvas space with full coverage
             function transformPoint(vertex) {
                 const x = (vertex[0] - bbox.minX) * scale + offsetX;
-                const y = (vertex[2] - bbox.minZ) * scale + offsetY; // 基本の座標変換のみ
+                // For flat crease patterns, always use Y coordinate (vertex[1])
+                const y = (vertex[1] - bbox.minZ) * scale + offsetY;
                 return [x, y];
             }
             

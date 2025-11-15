@@ -208,13 +208,23 @@ function initGlobals(){
     _globals.setMaxFolding = setMaxFolding;
 
     function warn(msg){
-        if (($("#warningMessage").html()) != "") $("#warningMessage").append("<br/><hr>" + msg);
-        else $("#warningMessage").html(msg);
-        if (!$('#warningModal').hasClass('show')) $("#warningModal").modal("show");
+        // Check if Bootstrap modal is available (not available in static HTML exports)
+        if (typeof $ === 'function' && $.fn && $.fn.modal && $("#warningModal").length > 0) {
+            // Bootstrap modal available - use it
+            if (($("#warningMessage").html()) != "") $("#warningMessage").append("<br/><hr>" + msg);
+            else $("#warningMessage").html(msg);
+            if (!$('#warningModal').hasClass('show')) $("#warningModal").modal("show");
+        } else {
+            // Bootstrap not available - fall back to console
+            console.warn('⚠️ Warning:', msg);
+        }
     }
-    $('#warningModal').on('hidden.bs.modal', function () {
-        $("#warningMessage").html("");
-    });
+    // Only set up modal handler if modal exists
+    if (typeof $ === 'function' && $('#warningModal').length > 0) {
+        $('#warningModal').on('hidden.bs.modal', function () {
+            $("#warningMessage").html("");
+        });
+    }
     _globals.warn = warn;
 
     function noCreasePatternAvailable(){
