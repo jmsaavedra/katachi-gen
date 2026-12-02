@@ -25,7 +25,7 @@ Simple REST API client for Rarible that:
 #### `.env`
 Added:
 ```
-RARIBLE_API_KEY=ad15a905-32eb-4a43-9e10-fe2e8d33f9c7
+RARIBLE_API_KEY=your_rarible_api_key
 ```
 
 #### `image/processor.js`

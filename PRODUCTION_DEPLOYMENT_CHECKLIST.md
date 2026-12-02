@@ -29,7 +29,7 @@ Set these in Vercel Dashboard → Project Settings → Environment Variables:
 
 ```bash
 # REQUIRED
-ALCHEMY_API_KEY=ZZdf65iPU4YJswPiNA4Kg
+ALCHEMY_API_KEY=your_alchemy_api_key
 
 # Chain Configuration
 READ_CHAIN_ID=360                    # Shape Mainnet for reading NFT data
@@ -49,7 +49,7 @@ DISABLE_RATE_LIMIT=true
 REDIS_URL=<your_upstash_redis_url>
 
 # Rarible API (Optional - for additional NFT data)
-RARIBLE_API_KEY=ad15a905-32eb-4a43-9e10-fe2e8d33f9c7
+RARIBLE_API_KEY=your_rarible_api_key
 ```
 
 ### ✅ Verification Steps
@@ -117,7 +117,7 @@ NEXT_PUBLIC_KATACHI_CONTRACT_TESTNET=0x4c0041C6A3B5bFf81415be201e779d96a146683f
 NEXT_PUBLIC_KATACHI_CONTRACT_MAINNET=0xE5CEc1C6a8f0fB8d85E41Eb6013477f7e1440f57
 
 # API Keys
-NEXT_PUBLIC_ALCHEMY_KEY=ZZdf65iPU4YJswPiNA4Kg
+NEXT_PUBLIC_ALCHEMY_KEY=your_domain_restricted_alchemy_key
 NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID=1ebfb928a364d352be8c94d5b3a4d619
 
 # Service URLs - PRODUCTION
